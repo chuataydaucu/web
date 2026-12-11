@@ -1,50 +1,59 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
+import { getFromLS, saveToLS } from '../utils/localStorage';
 
 const WishlistContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useWishlist = () => useContext(WishlistContext);
+
+const getWishlistKey = (userId) => `wishlist_${userId}`;
 
 export const WishlistProvider = ({ children }) => {
   const { user } = useAuth();
-  const [wishlist, setWishlist] = useState([]);
+  const { addToast } = useToast();
 
-  // Load wishlist from localStorage or API on mount/user change
-  useEffect(() => {
-    if (user) {
-      const savedWishlist = localStorage.getItem(`wishlist_${user.id}`);
-      if (savedWishlist) {
-        setWishlist(JSON.parse(savedWishlist));
-      } else {
-        // Fetch from API if needed (future expansion)
-        setWishlist([]);
+  // Khởi tạo đồng bộ theo user để tránh mất dữ liệu trong React.StrictMode
+  const [wishlistState, setWishlistState] = useState(() => ({
+    userId: user?.id ?? null,
+    items: user ? getFromLS(getWishlistKey(user.id), []) : [],
+  }));
+
+  const currentUserId = user?.id ?? null;
+  let wishlist = wishlistState.items;
+  if (wishlistState.userId !== currentUserId) {
+    const nextItems = currentUserId ? getFromLS(getWishlistKey(currentUserId), []) : [];
+    setWishlistState({ userId: currentUserId, items: nextItems });
+    wishlist = nextItems;
+  }
+
+  const updateWishlist = (updater) => {
+    setWishlistState((prev) => {
+      const nextItems = typeof updater === 'function' ? updater(prev.items) : updater;
+      if (currentUserId) {
+        saveToLS(getWishlistKey(currentUserId), nextItems);
       }
-    } else {
-      setWishlist([]);
-    }
-  }, [user]);
-
-  // Sync with localStorage
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(`wishlist_${user.id}`, JSON.stringify(wishlist));
-    }
-  }, [wishlist, user]);
+      return { userId: currentUserId, items: nextItems };
+    });
+  };
 
   const addToWishlist = (product) => {
     if (!user) return false;
-    if (!wishlist.find(item => item.id === product.id)) {
-      setWishlist([...wishlist, product]);
+    if (!wishlist.find((item) => item.id === product.id)) {
+      updateWishlist((prev) => [...prev, product]);
+      addToast(`Đã thêm "${product.name}" vào danh sách yêu thích`, 'success');
     }
     return true;
   };
 
   const removeFromWishlist = (productId) => {
-    setWishlist(wishlist.filter(item => item.id !== productId));
+    updateWishlist((prev) => prev.filter((item) => item.id !== productId));
+    addToast('Đã xóa sản phẩm khỏi danh sách yêu thích', 'info');
   };
 
   const isInWishlist = (productId) => {
-    return wishlist.some(item => item.id === productId);
+    return wishlist.some((item) => item.id === productId);
   };
 
   return (

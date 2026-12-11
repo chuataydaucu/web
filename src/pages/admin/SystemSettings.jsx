@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Save, Globe, Phone, Share2, FileText, Wrench, CheckCircle2 } from 'lucide-react';
+import { api } from '../../services/api';
 
 const SystemSettings = () => {
   const [settings, setSettings] = useState({
@@ -25,12 +26,11 @@ const SystemSettings = () => {
   const [savedToast, setSavedToast] = useState(false);
 
   useEffect(() => {
-    fetch('http://localhost:3000/settings')
-      .then(res => res.json())
-      .then(data => {
-        if (data) setSettings(prev => ({ ...prev, ...data }));
+    api.getSettings()
+      .then((data) => {
+        if (data) setSettings((prev) => ({ ...prev, ...data }));
       })
-      .catch(err => console.error('Lỗi tải cài đặt hệ thống:', err))
+      .catch((err) => console.error('Lỗi tải cài đặt hệ thống:', err))
       .finally(() => setLoading(false));
   }, []);
 
@@ -38,15 +38,9 @@ const SystemSettings = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('http://localhost:3000/settings', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings)
-      });
-      if (res.ok) {
-        setSavedToast(true);
-        setTimeout(() => setSavedToast(false), 3000);
-      }
+      await api.patchSettings(settings);
+      setSavedToast(true);
+      setTimeout(() => setSavedToast(false), 3000);
     } catch (err) {
       console.error('Lỗi lưu cài đặt:', err);
     } finally {

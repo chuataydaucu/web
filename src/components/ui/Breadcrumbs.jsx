@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
+import { api } from '../../services/api';
 
 const Breadcrumbs = () => {
   const location = useLocation();
@@ -8,22 +9,25 @@ const Breadcrumbs = () => {
   const [product, setProduct] = useState(null);
 
   useEffect(() => {
-    fetch('http://localhost:3000/categories')
-      .then(res => res.json())
-      .then(data => setCategories(data));
+    api.getCategories().then((data) => setCategories(data)).catch(() => {});
   }, []);
 
-  // Fetch product info if we are on a product detail page
+  // Tải thông tin sản phẩm khi đang ở trang chi tiết sản phẩm
   useEffect(() => {
     const match = location.pathname.match(/\/product\/([^/]+)/);
-    if (match) {
-      fetch(`http://localhost:3000/products/${match[1]}`)
-        .then(res => res.json())
-        .then(data => setProduct(data))
-        .catch(() => setProduct(null));
-    } else {
-      setProduct(null);
-    }
+    if (!match) return;
+    let active = true;
+    api
+      .getProductById(match[1])
+      .then((data) => {
+        if (active) setProduct(data);
+      })
+      .catch(() => {
+        if (active) setProduct(null);
+      });
+    return () => {
+      active = false;
+    };
   }, [location.pathname]);
 
   const pathnames = location.pathname.split('/').filter(x => x);
@@ -44,7 +48,11 @@ const Breadcrumbs = () => {
       'about': 'Về chúng tôi',
       'all-categories': 'Tất cả danh mục',
       'order-history': 'Lịch sử đơn hàng',
-      'wishlist': 'Danh sách yêu thích'
+      'wishlist': 'Danh sách yêu thích',
+      'policy': 'Chính sách',
+      'return': 'Chính sách đổi trả',
+      'warranty': 'Chính sách bảo hành',
+      'terms': 'Điều khoản sử dụng'
     };
 
     if (map[path]) return map[path];
@@ -110,20 +118,29 @@ const Breadcrumbs = () => {
         isCurrent: true
       });
     } else {
-      // Normal hierarchical breadcrumbs for other pages
-      let currentPath = '';
-      pathnames.forEach((value, index) => {
-        currentPath += `/${value}`;
+      // Xử lý trang chính sách (/policy/:type) để không tạo link /policy bị 404
+      if (pathnames[0] === 'policy' && pathnames[1]) {
         breadcrumbs.push({
-          name: getBreadcrumbName(value, index),
-          path: currentPath,
-          isCurrent: index === pathnames.length - 1
+          name: getBreadcrumbName(pathnames[1], 1),
+          path: location.pathname,
+          isCurrent: true
         });
-      });
+      } else {
+        // Breadcrumbs mặc định cho các trang khác
+        let currentPath = '';
+        pathnames.forEach((value, index) => {
+          currentPath += `/${value}`;
+          breadcrumbs.push({
+            name: getBreadcrumbName(value, index),
+            path: currentPath,
+            isCurrent: index === pathnames.length - 1
+          });
+        });
+      }
     }
 
     return breadcrumbs.map((crumb, i) => (
-      <React.Fragment key={crumb.path + i}>
+      <Fragment key={crumb.path + i}>
         {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-300" />}
         {crumb.isCurrent ? (
           <span className="text-navy-900 truncate max-w-[250px]">{crumb.name}</span>
@@ -133,7 +150,7 @@ const Breadcrumbs = () => {
             <span>{crumb.name}</span>
           </Link>
         )}
-      </React.Fragment>
+      </Fragment>
     ));
   };
 

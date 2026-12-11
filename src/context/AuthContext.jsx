@@ -1,17 +1,32 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
 import { getFromLS, saveToLS, removeFromLS } from '../utils/localStorage';
 import { useToast } from './ToastContext';
+import { api } from '../services/api';
 
 const AuthContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
 
+// Loại bỏ mật khẩu trước khi lưu thông tin người dùng vào state và localStorage
+const sanitizeUser = (rawUser) => {
+  if (!rawUser) return null;
+  const safeUser = { ...rawUser };
+  delete safeUser.password;
+  return safeUser;
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => getFromLS('tayfbook_user', null));
+  const [user, setUserState] = useState(() => sanitizeUser(getFromLS('tayfbook_user', null)));
+  const { addToast } = useToast();
+
+  const setUser = (nextUser) => {
+    setUserState(sanitizeUser(nextUser));
+  };
 
   useEffect(() => {
     if (user) {
-      saveToLS('tayfbook_user', user);
+      saveToLS('tayfbook_user', sanitizeUser(user));
     } else {
       removeFromLS('tayfbook_user');
     }
@@ -19,61 +34,81 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (identifier, password) => {
     try {
-      const response = await fetch('http://localhost:3000/users');
-      const users = await response.json();
-      
+      const users = await api.getUsers();
+      const trimmedId = String(identifier).trim();
+
       const matchedUser = users.find(
-        u => (u.username === identifier || u.email === identifier || u.phone === identifier) && String(u.password) === String(password)
+        (u) =>
+          (u.username === trimmedId || u.email === trimmedId || u.phone === trimmedId) &&
+          String(u.password) === String(password)
       );
-      if (matchedUser) {
-        setUser(matchedUser);
-        return { success: true, user: matchedUser };
+
+      if (!matchedUser) {
+        return { success: false, message: 'Sai thông tin đăng nhập hoặc mật khẩu' };
       }
-      return { success: false, message: 'Sai thông tin đăng nhập hoặc mật khẩu' };
+
+      if (matchedUser.active === false) {
+        return { success: false, message: 'Tài khoản của bạn hiện đang bị khóa. Vui lòng liên hệ quản trị viên.' };
+      }
+
+      const safeUser = sanitizeUser(matchedUser);
+      setUser(safeUser);
+      return { success: true, user: safeUser };
     } catch (error) {
-      console.error("Lỗi đăng nhập:", error);
+      console.error('Lỗi đăng nhập:', error);
       return { success: false, message: 'Lỗi kết nối máy chủ' };
+    }
+  };
+
+  // Kiểm tra trùng lặp username, email hoặc số điện thoại trước khi đăng ký
+  const checkDuplicateAccount = async ({ username, email, phone }) => {
+    try {
+      const users = await api.getUsers();
+      if (username && users.some((u) => u.username?.toLowerCase() === username.trim().toLowerCase())) {
+        return { exists: true, message: 'Tên đăng nhập đã tồn tại trong hệ thống' };
+      }
+      if (email && users.some((u) => u.email?.toLowerCase() === email.trim().toLowerCase())) {
+        return { exists: true, message: 'Địa chỉ Email này đã được sử dụng' };
+      }
+      if (phone && users.some((u) => u.phone?.trim() === phone.trim())) {
+        return { exists: true, message: 'Số điện thoại này đã được đăng ký' };
+      }
+      return { exists: false };
+    } catch (error) {
+      console.error('Lỗi kiểm tra tài khoản:', error);
+      return { exists: true, message: 'Lỗi kết nối máy chủ khi kiểm tra thông tin' };
     }
   };
 
   const register = async (username, password, extra = {}) => {
     try {
-      // Check if username already exists
-      const checkResponse = await fetch(`http://localhost:3000/users?username=${username}`);
-      const existingUsers = await checkResponse.json();
-      
-      if (existingUsers.length > 0) {
-        return { success: false, message: 'Tên đăng nhập đã tồn tại' };
+      const duplicate = await checkDuplicateAccount({
+        username,
+        email: extra.email,
+        phone: extra.phone,
+      });
+      if (duplicate.exists) {
+        return { success: false, message: duplicate.message };
       }
 
-      // Create new user
+      const safeExtra = { ...extra };
+      delete safeExtra.role;
       const newUser = {
-        username,
+        ...safeExtra,
+        username: username.trim(),
         password,
-        role: 'user', // Default role for registered users
-        ...extra
+        role: 'user',
+        active: true,
+        createdAt: new Date().toISOString(),
       };
 
-      const response = await fetch('http://localhost:3000/users', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(newUser),
-      });
-
-      if (response.ok) {
-        return { success: true };
-      } else {
-        return { success: false, message: 'Lỗi khi tạo tài khoản' };
-      }
+      await api.createUser(newUser);
+      return { success: true };
     } catch (error) {
-      console.error("Lỗi đăng ký:", error);
+      console.error('Lỗi đăng ký:', error);
       return { success: false, message: 'Lỗi kết nối máy chủ' };
     }
   };
-
-  const { addToast } = useToast();
 
   const logout = () => {
     setUser(null);
@@ -81,7 +116,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, login, logout, register }}>
+    <AuthContext.Provider value={{ user, setUser, login, logout, register, checkDuplicateAccount }}>
       {children}
     </AuthContext.Provider>
   );

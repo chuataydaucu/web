@@ -1,26 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ShieldCheck, RefreshCw, FileText, ArrowLeft } from 'lucide-react';
+import { api } from '../../services/api';
 
 const POLICY_META = {
   return: {
     title: 'Chính sách đổi trả',
     field: 'returnPolicy',
     icon: RefreshCw,
-    fallback: 'Chúng tôi hỗ trợ đổi trả sách trong vòng 7 ngày kể từ khi nhận hàng nếu sản phẩm bị lỗi in ấn, hư hỏng do vận chuyển hoặc giao sai mẫu.'
+    fallback:
+      'Chúng tôi hỗ trợ đổi trả sách trong vòng 7 ngày kể từ khi nhận hàng nếu sản phẩm bị lỗi in ấn, hư hỏng do vận chuyển hoặc giao sai mẫu.',
   },
   warranty: {
     title: 'Chính sách bảo hành',
     field: 'warrantyPolicy',
     icon: ShieldCheck,
-    fallback: 'Tất cả sách tại TayfBook đều được cam kết chính hãng 100%, bảo hành đổi mới miễn phí nếu phát hiện lỗi từ nhà xuất bản.'
+    fallback:
+      'Tất cả sách tại TayfBook đều được cam kết chính hãng 100%, bảo hành đổi mới miễn phí nếu phát hiện lỗi từ nhà xuất bản.',
   },
   terms: {
     title: 'Điều khoản sử dụng',
     field: 'termsOfUse',
     icon: FileText,
-    fallback: 'Khi sử dụng website TayfBook, quý khách đồng ý tuân thủ các quy định về đặt hàng, thanh toán và bảo mật thông tin cá nhân của hệ thống.'
-  }
+    fallback:
+      'Khi sử dụng website TayfBook, quý khách đồng ý tuân thủ các quy định về đặt hàng, thanh toán và bảo mật thông tin cá nhân của hệ thống.',
+  },
 };
 
 const PolicyPage = () => {
@@ -33,10 +37,10 @@ const PolicyPage = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    fetch('http://localhost:3000/settings')
-      .then(res => res.json())
-      .then(data => setSettings(data))
-      .catch(err => console.error('Lỗi tải chính sách:', err))
+    api
+      .getSettings()
+      .then((data) => setSettings(data))
+      .catch((err) => console.error('Lỗi tải chính sách:', err))
       .finally(() => setLoading(false));
   }, [type]);
 
@@ -45,7 +49,10 @@ const PolicyPage = () => {
   return (
     <div className="min-h-screen bg-slate-50 py-16 px-6 animate-fade-in">
       <div className="max-w-4xl mx-auto">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-navy-900 mb-8 transition-colors">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-navy-900 mb-8 transition-colors"
+        >
           <ArrowLeft className="w-4 h-4" /> Quay lại trang chủ
         </Link>
 
@@ -76,4 +83,3 @@ const PolicyPage = () => {
 };
 
 export default PolicyPage;
-

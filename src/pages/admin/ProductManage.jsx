@@ -1,21 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  Search, 
-  Filter, 
-  ChevronDown, 
-  BookOpen, 
+import { useState, useEffect } from 'react';
+import {
+  Plus,
+  PlusCircle,
+  Edit,
+  Trash2,
+  Search,
+  BookOpen,
   AlertTriangle,
-  LayoutGrid,
-  List,
   ChevronLeft,
   ChevronRight,
-  MoreVertical
 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { api } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 
 const ProductManage = () => {
   const [products, setProducts] = useState([]);
@@ -33,16 +32,18 @@ const ProductManage = () => {
   const [currentProduct, setCurrentProduct] = useState({ name: '', price: '', categoryIds: [], image: '', description: '', author: '', publishedYear: '', stock: 0 });
   const [productToDelete, setProductToDelete] = useState(null);
   const [error, setError] = useState('');
+  const { addToast } = useToast();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   const fetchData = async () => {
     try {
-      const [resProducts, resCategories] = await Promise.all([
-        fetch('http://localhost:3000/products'),
-        fetch('http://localhost:3000/categories')
+      const [productsData, categoriesData] = await Promise.all([
+        api.getProducts(),
+        api.getCategories(),
       ]);
-      const productsData = await resProducts.json();
       setProducts(productsData);
-      setCategories(await resCategories.json());
+      setCategories(categoriesData);
     } catch (err) {
       console.error('Lỗi tải dữ liệu:', err);
     } finally {
@@ -51,7 +52,22 @@ const ProductManage = () => {
   };
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    Promise.all([api.getProducts(), api.getCategories()])
+      .then(([productsData, categoriesData]) => {
+        if (!active) return;
+        setProducts(productsData);
+        setCategories(categoriesData);
+      })
+      .catch((err) => {
+        console.error('Lỗi tải dữ liệu:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openAddModal = () => {
@@ -86,11 +102,6 @@ const ProductManage = () => {
       return;
     }
     
-    const method = currentProduct.id ? 'PUT' : 'POST';
-    const url = currentProduct.id 
-      ? `http://localhost:3000/products/${currentProduct.id}`
-      : 'http://localhost:3000/products';
-
     const cleanImages = (currentProduct.images || []).filter(img => img && img.trim() !== '');
     const mainImage = currentProduct.image?.trim() || cleanImages[0] || '';
     const finalImages = cleanImages.length > 0 ? cleanImages : (mainImage ? [mainImage] : []);
@@ -107,23 +118,26 @@ const ProductManage = () => {
     delete payload.categoryId;
 
     try {
-      await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      if (currentProduct.id) {
+        await api.updateProduct(currentProduct.id, payload);
+        addToast('Cập nhật sách thành công', 'success');
+      } else {
+        await api.createProduct(payload);
+        addToast('Thêm sách mới thành công', 'success');
+      }
       setIsModalOpen(false);
       fetchData();
-    } catch (err) {
+    } catch {
       setError('Lỗi khi lưu dữ liệu.');
     }
   };
 
   const handleDelete = async () => {
-    if (!productToDelete) return;
+    if (!productToDelete || !isAdmin) return;
     try {
-      await fetch(`http://localhost:3000/products/${productToDelete.id}`, { method: 'DELETE' });
+      await api.deleteProduct(productToDelete.id);
       setIsDeleteModalOpen(false);
+      addToast(`Đã xóa sách "${productToDelete.name}"`, 'info');
       fetchData();
     } catch (err) {
       console.error('Lỗi khi xóa:', err);
@@ -168,26 +182,34 @@ const ProductManage = () => {
           <h1 className="text-4xl font-black text-navy-900 tracking-tight mb-2">Quản lý sản phẩm</h1>
           <p className="text-slate-500 font-medium">Duyệt và quản lý toàn bộ kho sách hiện có trong hệ thống TayfBook.</p>
         </div>
-        <div className="flex gap-4">
-          <div className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4 min-w-[200px]">
-            <div className="w-12 h-12 bg-navy-50 rounded-2xl flex items-center justify-center text-navy-900">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tổng số sách</p>
-              <p className="text-xl font-black text-navy-900 leading-none">{products.length.toLocaleString()}</p>
-            </div>
+        <button
+          onClick={openAddModal}
+          className="bg-cam-500 hover:bg-cam-600 text-white px-7 py-3.5 rounded-2xl text-sm font-black shadow-lg shadow-cam-500/20 flex items-center gap-2.5 transition-all active:scale-95 shrink-0"
+        >
+          <PlusCircle className="w-5 h-5" /> Thêm sản phẩm mới
+        </button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-6">
+          <div className="w-16 h-16 bg-navy-50 rounded-2xl flex items-center justify-center text-navy-900">
+            <BookOpen className="w-8 h-8" />
           </div>
-          <div className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4 min-w-[200px]">
-            <div className="w-12 h-12 bg-cam-50 rounded-2xl flex items-center justify-center text-cam-500">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Sắp hết hàng</p>
-              <p className="text-xl font-black text-navy-900 leading-none">
-                {products.filter(p => (p.stock || 0) < 10).length}
-              </p>
-            </div>
+          <div>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tổng số sách</p>
+            <p className="text-2xl font-black text-navy-900 leading-none">{products.length.toLocaleString('vi-VN')}</p>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-6">
+          <div className="w-16 h-16 bg-cam-50 rounded-2xl flex items-center justify-center text-cam-500">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Sắp hết hàng</p>
+            <p className="text-2xl font-black text-navy-900 leading-none">
+              {products.filter(p => (p.stock || 0) < 10).length}
+            </p>
           </div>
         </div>
       </div>
@@ -224,15 +246,6 @@ const ProductManage = () => {
             <option value="price_desc">Giá: Cao đến thấp</option>
             <option value="price_asc">Giá: Thấp đến cao</option>
           </select>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={openAddModal}
-            className="flex items-center gap-2 px-5 py-2.5 bg-navy-900 text-white rounded-xl text-sm font-black shadow-lg shadow-navy-900/20 hover:bg-navy-800 transition-all"
-          >
-            <Plus className="w-4 h-4" /> Thêm sản phẩm
-          </button>
         </div>
       </div>
 
@@ -293,15 +306,19 @@ const ProductManage = () => {
                       <button 
                         onClick={() => openEditModal(product)}
                         className="p-2 text-slate-400 hover:text-navy-900 hover:bg-white rounded-xl transition-all"
+                        title="Sửa sản phẩm"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button 
-                        onClick={() => openDeleteModal(product)}
-                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-white rounded-xl transition-all"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isAdmin && (
+                        <button 
+                          onClick={() => openDeleteModal(product)}
+                          className="p-2 text-slate-400 hover:text-red-500 hover:bg-white rounded-xl transition-all"
+                          title="Xóa sản phẩm"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
