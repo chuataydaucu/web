@@ -108,12 +108,12 @@ const Login = () => {
             <div className="space-y-8">
               <div className="group relative">
                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-2 group-focus-within:text-cam-600 transition-colors">
-                  <User className="w-3.5 h-3.5" /> Email hoặc Tên đăng nhập
+                  <User className="w-3.5 h-3.5" /> Email, Số điện thoại hoặc Tên đăng nhập
                 </label>
                 <input
                   type="text" required
-                  className="w-full bg-slate-50 border-none rounded-2xl px-6 py-5 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 outline-none shadow-sm transition-all"
-                  placeholder="Nhập tài khoản của bạn"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-6 py-5 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 outline-none shadow-sm transition-all"
+                  placeholder="Nhập email, SĐT hoặc tên đăng nhập"
                   value={username} onChange={(e) => setUsername(e.target.value)}
                 />
               </div>

@@ -17,27 +17,26 @@ export const AuthProvider = ({ children }) => {
     }
   }, [user]);
 
-  const login = async (username, password) => {
+  const login = async (identifier, password) => {
     try {
-      const response = await fetch(`http://localhost:3000/users?username=${username}`);
+      const response = await fetch('http://localhost:3000/users');
       const users = await response.json();
       
-      if (users.length > 0) {
-        // Manually check password to avoid json-server type coercion issues
-        const user = users.find(u => String(u.password) === String(password));
-        if (user) {
-          setUser(user);
-          return { success: true, user };
-        }
+      const matchedUser = users.find(
+        u => (u.username === identifier || u.email === identifier || u.phone === identifier) && String(u.password) === String(password)
+      );
+      if (matchedUser) {
+        setUser(matchedUser);
+        return { success: true, user: matchedUser };
       }
-      return { success: false, message: 'Sai tên đăng nhập hoặc mật khẩu' };
+      return { success: false, message: 'Sai thông tin đăng nhập hoặc mật khẩu' };
     } catch (error) {
       console.error("Lỗi đăng nhập:", error);
       return { success: false, message: 'Lỗi kết nối máy chủ' };
     }
   };
 
-  const register = async (username, password) => {
+  const register = async (username, password, extra = {}) => {
     try {
       // Check if username already exists
       const checkResponse = await fetch(`http://localhost:3000/users?username=${username}`);
@@ -51,7 +50,8 @@ export const AuthProvider = ({ children }) => {
       const newUser = {
         username,
         password,
-        role: 'user' // Default role for registered users
+        role: 'user', // Default role for registered users
+        ...extra
       };
 
       const response = await fetch('http://localhost:3000/users', {

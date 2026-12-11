@@ -35,10 +35,11 @@ const StatCard = ({ title, value, subValue, icon: Icon, percentage, isPositive }
 const Dashboard = () => {
   const [stats, setStats] = useState({
     revenue: 0,
-    newOrders: 0,
+    completedOrders: 0,
     totalBooks: 0,
-    newUsers: 0
+    totalUsers: 0
   });
+  const [chartData, setChartData] = useState([]);
   const [recentOrders, setRecentOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -55,12 +56,29 @@ const Dashboard = () => {
         const products = await productsRes.json();
         const users = await usersRes.json();
 
+        const completedOrders = orders.filter(o => o.status === 'ĐÃ HOÀN THÀNH');
+        const totalRevenue = completedOrders.reduce((sum, o) => sum + Number(o.totalAmount || o.total || 0), 0);
+
         setStats({
-          revenue: 128450000, // Hardcoded for demo to match design
-          newOrders: 342,
-          totalBooks: 4892,
-          newUsers: 1204
+          revenue: totalRevenue,
+          completedOrders: completedOrders.length,
+          totalBooks: products.length,
+          totalUsers: users.length
         });
+
+        // Build 7-day revenue chart
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const dayRevenue = completedOrders
+            .filter(o => o.createdAt && new Date(o.createdAt).toDateString() === d.toDateString())
+            .reduce((sum, o) => sum + Number(o.totalAmount || o.total || 0), 0);
+          days.push({ label, revenue: dayRevenue });
+        }
+        const maxRev = Math.max(...days.map(d => d.revenue), 1);
+        setChartData(days.map(d => ({ ...d, height: Math.round((d.revenue / maxRev) * 100) })));
 
         const sortedOrders = orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
         setRecentOrders(sortedOrders);
@@ -86,30 +104,30 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Tổng doanh thu" 
-          value="128.450.000đ" 
+          value={formatCurrency(stats.revenue)} 
           icon={TrendingUp} 
-          percentage="12.5" 
+          percentage="100" 
           isPositive={true}
         />
         <StatCard 
-          title="Đơn hàng mới" 
-          value="342" 
+          title="Đơn hàng thành công" 
+          value={stats.completedOrders.toLocaleString('vi-VN')} 
           icon={ShoppingCart} 
-          percentage="8" 
+          percentage="100" 
           isPositive={true}
         />
         <StatCard 
           title="Tổng số sách" 
-          value="4.892" 
+          value={stats.totalBooks.toLocaleString('vi-VN')} 
           icon={BookOpen} 
           percentage="0" 
           isPositive={true}
         />
         <StatCard 
-          title="Người dùng mới" 
-          value="1.204" 
+          title="Tổng người dùng" 
+          value={stats.totalUsers.toLocaleString('vi-VN')} 
           icon={Users} 
-          percentage="5.2" 
+          percentage="0" 
           isPositive={true}
         />
       </div>
@@ -120,29 +138,28 @@ const Dashboard = () => {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-xl font-black text-navy-900 tracking-tight">Biểu đồ doanh thu</h2>
-              <p className="text-sm text-slate-500 font-medium mt-1">Theo dõi tăng trưởng hàng tháng năm 2024</p>
+              <p className="text-sm text-slate-500 font-medium mt-1">Doanh thu đơn hàng đã hoàn thành trong 7 ngày gần nhất</p>
             </div>
-            <select className="bg-slate-50 border-none rounded-xl px-4 py-2 text-sm font-bold text-navy-900 focus:ring-0">
-              <option>6 tháng gần nhất</option>
-              <option>1 năm gần nhất</option>
-            </select>
+            <span className="bg-slate-50 rounded-xl px-4 py-2 text-sm font-bold text-navy-900">
+              7 ngày gần nhất
+            </span>
           </div>
           
-          {/* Mockup Chart Area */}
+          {/* 7-Day Real Chart Area */}
           <div className="h-64 flex items-end justify-between gap-4 px-4 relative mt-12">
-            {[40, 60, 45, 80, 55, 90].map((height, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-4 group">
+            {chartData.map((item, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center gap-4 group" title={`${item.label}: ${formatCurrency(item.revenue)}`}>
                 <div 
                   className="w-full bg-slate-50 rounded-2xl relative overflow-hidden flex items-end transition-all duration-500 group-hover:bg-slate-100"
                   style={{ height: '100%' }}
                 >
                   <div 
                     className="w-full bg-cam-500 rounded-2xl transition-all duration-1000 ease-out shadow-lg shadow-cam-500/20"
-                    style={{ height: `${height}%` }}
+                    style={{ height: `${Math.max(item.height, item.revenue > 0 ? 6 : 0)}%` }}
                   ></div>
                 </div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][i]}
+                  {item.label}
                 </span>
               </div>
             ))}

@@ -1,10 +1,11 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-const Modal = ({ isOpen, onClose, title, children }) => {
+const Modal = ({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }) => {
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
@@ -13,7 +14,7 @@ const Modal = ({ isOpen, onClose, title, children }) => {
       ></div>
       
       {/* Modal Content */}
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md transform transition-all flex flex-col max-h-[90vh]">
+      <div className={`relative bg-white rounded-xl shadow-xl w-full ${maxWidth} transform transition-all flex flex-col max-h-[90vh]`}>
         <div className="flex items-center justify-between p-4 border-b border-slate-100">
           <h3 className="text-xl font-serif font-bold text-navy-900">
             {title}
@@ -30,7 +31,8 @@ const Modal = ({ isOpen, onClose, title, children }) => {
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

@@ -15,6 +15,8 @@ import CategoryManage from './pages/admin/CategoryManage';
 import OrderManage from './pages/admin/OrderManage';
 import UserManage from './pages/admin/UserManage';
 import InterfaceManage from './pages/admin/InterfaceManage';
+import SystemSettings from './pages/admin/SystemSettings';
+import PolicyPage from './pages/client/PolicyPage';
 import ProductDetail from './pages/client/ProductDetail';
 import BookHot from './pages/client/BookHot';
 import BookBlog from './pages/client/BookBlog';
@@ -42,6 +44,7 @@ function App() {
           <Route path="about" element={<About />} />
           <Route path="all-categories" element={<AllCategories />} />
           <Route path="wishlist" element={<Wishlist />} />
+          <Route path="policy/:type" element={<PolicyPage />} />
         </Route>
 
         {/* Admin Routes */}
@@ -52,6 +55,7 @@ function App() {
           <Route path="orders" element={<OrderManage />} />
           <Route path="users" element={<UserManage />} />
           <Route path="interface" element={<InterfaceManage />} />
+          <Route path="settings" element={<SystemSettings />} />
         </Route>
       </Routes>
     </Router>

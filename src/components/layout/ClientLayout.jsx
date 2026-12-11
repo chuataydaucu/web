@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingCart, Heart, User, LogOut, SlidersHorizontal, X, Search, Book } from 'lucide-react';
+import { ShoppingCart, Heart, User, LogOut, SlidersHorizontal, X, Search, Book, Wrench } from 'lucide-react';
 import Breadcrumbs from '../ui/Breadcrumbs';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -24,16 +24,19 @@ const ClientLayout = () => {
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterMinPrice, setFilterMinPrice] = useState('');
   const [filterMaxPrice, setFilterMaxPrice] = useState('');
+  const [siteSettings, setSiteSettings] = useState(null);
   const filterRef = useRef(null);
 
   useEffect(() => {
     Promise.all([
       fetch('http://localhost:3000/products').then(res => res.json()),
-      fetch('http://localhost:3000/categories').then(res => res.json())
+      fetch('http://localhost:3000/categories').then(res => res.json()),
+      fetch('http://localhost:3000/settings').then(res => res.json()).catch(() => null)
     ])
-    .then(([productsData, categoriesData]) => {
+    .then(([productsData, categoriesData, settingsData]) => {
       setAllProducts(productsData);
       setCategories(categoriesData);
+      if (settingsData) setSiteSettings(settingsData);
     })
     .catch(err => console.error("Could not load data for layout", err));
   }, []);
@@ -61,7 +64,28 @@ const ClientLayout = () => {
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    if (siteSettings?.maintenanceMode && user?.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-navy-900 text-white flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-white/5 border border-white/10 rounded-[2.5rem] p-10 text-center backdrop-blur-md shadow-2xl space-y-6">
+          <div className="w-20 h-20 bg-cam-500/20 text-cam-400 rounded-3xl flex items-center justify-center mx-auto">
+            <Wrench className="w-10 h-10" />
+          </div>
+          <h1 className="text-3xl font-black tracking-tight">Hệ thống đang bảo trì</h1>
+          <p className="text-slate-300 text-base leading-relaxed">
+            {siteSettings.maintenanceMessage || 'Hệ thống đang được bảo trì để nâng cấp trải nghiệm. Vui lòng quay lại sau.'}
+          </p>
+          {siteSettings.maintenanceTime && (
+            <div className="inline-block bg-cam-500/20 border border-cam-500/30 text-cam-300 px-5 py-2.5 rounded-2xl text-sm font-bold">
+              Thời gian dự kiến: {siteSettings.maintenanceTime}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [searchRef, filterRef]);
 
   const handleLogout = () => {
@@ -101,6 +125,27 @@ const ClientLayout = () => {
       )}
     </div>
   );
+
+  if (siteSettings?.maintenanceMode && user?.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-navy-900 text-white flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-white/5 border border-white/10 rounded-[2.5rem] p-10 text-center backdrop-blur-md shadow-2xl space-y-6">
+          <div className="w-20 h-20 bg-cam-500/20 text-cam-400 rounded-3xl flex items-center justify-center mx-auto">
+            <Wrench className="w-10 h-10" />
+          </div>
+          <h1 className="text-3xl font-black tracking-tight">Hệ thống đang bảo trì</h1>
+          <p className="text-slate-300 text-base leading-relaxed">
+            {siteSettings.maintenanceMessage || 'Hệ thống đang được bảo trì để nâng cấp trải nghiệm. Vui lòng quay lại sau.'}
+          </p>
+          {siteSettings.maintenanceTime && (
+            <div className="inline-block bg-cam-500/20 border border-cam-500/30 text-cam-300 px-5 py-2.5 rounded-2xl text-sm font-bold">
+              Thời gian dự kiến: {siteSettings.maintenanceTime}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 font-sans">

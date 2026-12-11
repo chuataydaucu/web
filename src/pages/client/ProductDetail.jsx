@@ -36,10 +36,7 @@ const ProductDetail = () => {
   const [activeTab, setActiveTab] = useState('description');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   
-  // Admin Editing State
-  const [isEditing, setIsEditing] = useState(false);
-  const [editData, setEditData] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+
   
   // Reviews State
   const [reviews, setReviews] = useState([]);
@@ -66,7 +63,6 @@ const ProductDetail = () => {
         const revData = await revRes.json();
         
         setProduct(pData);
-        setEditData(pData);
         setReviews(revData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
         
         // Logic tìm sách cùng thể loại HOẶC cùng tác giả
@@ -102,27 +98,6 @@ const ProductDetail = () => {
       return;
     }
     addToCart({ ...product, quantity });
-  };
-
-  const handleAdminSave = async () => {
-    setIsSaving(true);
-    try {
-      const response = await fetch(`http://localhost:3000/products/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editData)
-      });
-      if (response.ok) {
-        const updated = await response.json();
-        setProduct(updated);
-        setIsEditing(false);
-        alert('Đã lưu thay đổi thành công!');
-      }
-    } catch (err) {
-      alert('Lỗi khi lưu thay đổi');
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   const handleSubmitReview = async (e) => {
@@ -182,35 +157,6 @@ const ProductDetail = () => {
   return (
     <div className="min-h-screen pb-20 animate-fade-in bg-white">
       <div className="max-w-[1400px] mx-auto px-6">
-        {/* Admin Controls Floating */}
-        {user?.role === 'admin' && (
-          <div className="flex justify-end mb-4 gap-2">
-            {!isEditing ? (
-              <button 
-                onClick={() => setIsEditing(true)}
-                className="flex items-center gap-2 bg-navy-900 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-cam-600 transition-all"
-              >
-                <Edit2 className="w-4 h-4" /> Chỉnh sửa trang này
-              </button>
-            ) : (
-              <>
-                <button 
-                  onClick={handleAdminSave}
-                  disabled={isSaving}
-                  className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-green-700 transition-all"
-                >
-                  <Save className="w-4 h-4" /> {isSaving ? 'Đang lưu...' : 'Lưu tất cả'}
-                </button>
-                <button 
-                  onClick={() => { setIsEditing(false); setEditData(product); }}
-                  className="flex items-center gap-2 bg-slate-200 text-slate-600 px-4 py-2 rounded-xl text-sm font-bold hover:bg-slate-300 transition-all"
-                >
-                  <X className="w-4 h-4" /> Hủy
-                </button>
-              </>
-            )}
-          </div>
-        )}
 
         <div className="flex flex-col lg:flex-row gap-16">
           {/* Left: Enhanced Image Gallery */}
@@ -242,11 +188,10 @@ const ProductDetail = () => {
               )}
             </div>
             
-            {/* Thumbnails & Admin Image Management */}
+            {/* Thumbnails */}
             <div className="mt-4">
               <div className="flex flex-wrap gap-3 pb-2 justify-center">
-                {/* Existing Images */}
-                {(isEditing ? editData.images || [editData.image] : productImages).map((img, idx) => (
+                {productImages.map((img, idx) => (
                   <div key={idx} className="relative group/thumb">
                     <button
                       onClick={() => setActiveImageIndex(idx)}
@@ -256,56 +201,9 @@ const ProductDetail = () => {
                     >
                       <img src={img} className="w-full h-full object-cover" alt={`Thumbnail ${idx}`} />
                     </button>
-                    
-                    {isEditing && (
-                      <button 
-                        onClick={() => {
-                          const newImages = [...(editData.images || [editData.image])];
-                          newImages.splice(idx, 1);
-                          setEditData({...editData, images: newImages});
-                          if (activeImageIndex >= newImages.length) setActiveImageIndex(Math.max(0, newImages.length - 1));
-                        }}
-                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg opacity-0 group-hover/thumb:opacity-100 transition-opacity z-30"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
                   </div>
                 ))}
-
-                {/* Add Image Button (Admin only) */}
-                {isEditing && (
-                  <button 
-                    onClick={() => {
-                      const currentImages = editData.images || [editData.image];
-                      setEditData({...editData, images: [...currentImages, ""]});
-                      setActiveImageIndex(currentImages.length);
-                    }}
-                    className="w-14 h-14 rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 hover:border-cam-500 hover:text-cam-500 transition-all"
-                  >
-                    <Plus className="w-5 h-5" />
-                  </button>
-                )}
               </div>
-
-              {/* URL Input for the active image in Edit Mode */}
-              {isEditing && (
-                <div className="mt-4 animate-fade-in">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Đường dẫn ảnh {activeImageIndex + 1}</p>
-                  <div className="flex gap-2">
-                    <input 
-                      className="flex-1 bg-slate-50 border border-cam-500 rounded-xl px-4 py-2 text-sm font-medium focus:outline-none"
-                      placeholder="Dán URL ảnh vào đây..."
-                      value={(editData.images || [editData.image])[activeImageIndex] || ''}
-                      onChange={(e) => {
-                        const newImages = [...(editData.images || [editData.image])];
-                        newImages[activeImageIndex] = e.target.value;
-                        setEditData({...editData, images: newImages, image: newImages[0]}); // Update main image too if first
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -313,27 +211,13 @@ const ProductDetail = () => {
           <div className="lg:w-[65%] flex flex-col">
             <div className="flex flex-col gap-2 mb-6">
               <h1 className="text-4xl font-bold text-navy-900 leading-tight">
-                {isEditing ? (
-                  <input 
-                    className="w-full bg-slate-50 border border-cam-500 rounded-lg px-2 py-1"
-                    value={editData.name}
-                    onChange={(e) => setEditData({...editData, name: e.target.value})}
-                  />
-                ) : product.name}
+                {product.name}
               </h1>
               
               <div className="flex items-center flex-wrap gap-4 text-sm">
                 <p className="flex items-center gap-2">
                   <span className="text-slate-400 font-medium">Tác giả: </span>
-                  {isEditing ? (
-                    <input 
-                      className="bg-slate-50 border border-cam-500 rounded-lg px-2 py-1"
-                      value={editData.author || ''}
-                      onChange={(e) => setEditData({...editData, author: e.target.value})}
-                    />
-                  ) : (
-                    <span className="text-cam-600 font-bold uppercase tracking-wider">{product.author || 'Đang cập nhật'}</span>
-                  )}
+                  <span className="text-cam-600 font-bold uppercase tracking-wider">{product.author || 'Đang cập nhật'}</span>
                 </p>
                 <div className="h-4 w-[1px] bg-slate-200 hidden sm:block"></div>
                 <div className="flex items-center gap-2">
@@ -353,45 +237,18 @@ const ProductDetail = () => {
               <div className="relative z-10">
                 <div className="flex items-baseline gap-4 mb-3">
                   <span className="text-5xl font-black text-cam-600 tracking-tighter">
-                    {isEditing ? (
-                      <input 
-                        type="number"
-                        className="w-40 bg-white border border-cam-500 rounded-lg px-2 text-3xl"
-                        value={editData.price}
-                        onChange={(e) => setEditData({...editData, price: Number(e.target.value)})}
-                      />
-                    ) : formatCurrency(product.price)}
+                    {formatCurrency(product.price)}
                   </span>
                   <div className="flex flex-col">
-                    {(isEditing || (product.oldPrice && product.oldPrice > 0)) && (
+                    {product.oldPrice && product.oldPrice > 0 && (
                       <span className="text-slate-300 line-through text-lg font-bold">
-                        {isEditing ? (
-                          <input 
-                            type="number"
-                            className="w-24 bg-white border border-cam-500 rounded-lg px-1 text-sm"
-                            value={editData.oldPrice || 0}
-                            onChange={(e) => setEditData({...editData, oldPrice: Number(e.target.value)})}
-                          />
-                        ) : formatCurrency(product.oldPrice)}
+                        {formatCurrency(product.oldPrice)}
                       </span>
                     )}
                     
-                    {(isEditing || (product.discountPercentage && product.discountPercentage > 0)) && (
+                    {product.discountPercentage && product.discountPercentage > 0 && (
                       <span className="text-cam-500 text-sm font-black uppercase">
-                        {isEditing ? (
-                          <div className="flex items-center gap-1">
-                            -
-                            <input 
-                              type="number"
-                              className="w-12 bg-white border border-cam-500 rounded-lg px-1 text-xs"
-                              value={editData.discountPercentage || 0}
-                              onChange={(e) => setEditData({...editData, discountPercentage: Number(e.target.value)})}
-                            />
-                            % GIẢM GIÁ
-                          </div>
-                        ) : (
-                          `-${product.discountPercentage}% GIẢM GIÁ`
-                        )}
+                        {`-${product.discountPercentage}% GIẢM GIÁ`}
                       </span>
                     )}
                   </div>
@@ -485,17 +342,9 @@ const ProductDetail = () => {
           <div className="max-w-4xl mx-auto animate-fade-in">
             {activeTab === 'description' && (
               <div className="relative group">
-                {isEditing ? (
-                  <textarea 
-                    className="w-full h-64 bg-slate-50 border-2 border-cam-500 rounded-2xl p-6 text-slate-600 leading-relaxed font-medium focus:outline-none"
-                    value={editData.description}
-                    onChange={(e) => setEditData({...editData, description: e.target.value})}
-                  />
-                ) : (
-                  <div className="space-y-6 text-slate-600 leading-relaxed font-medium text-lg italic border-l-4 border-cam-500 pl-8">
-                    {product.description?.split('\n').map((para, i) => <p key={i}>{para}</p>)}
-                  </div>
-                )}
+                <div className="space-y-6 text-slate-600 leading-relaxed font-medium text-lg italic border-l-4 border-cam-500 pl-8">
+                  {product.description?.split('\n').map((para, i) => <p key={i}>{para}</p>)}
+                </div>
               </div>
             )}
 
@@ -510,15 +359,7 @@ const ProductDetail = () => {
                 ].map(spec => (
                   <div key={spec.key} className="flex flex-col gap-1 border-b border-white pb-4">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{spec.label}</span>
-                    {isEditing ? (
-                      <input 
-                        className="bg-white border border-cam-500 rounded-lg px-3 py-2 text-sm font-bold text-navy-900"
-                        value={editData[spec.key] || ''}
-                        onChange={(e) => setEditData({...editData, [spec.key]: e.target.value})}
-                      />
-                    ) : (
-                      <span className="text-sm font-bold text-navy-900 uppercase">{product[spec.key] || 'Chưa cập nhật'}</span>
-                    )}
+                    <span className="text-sm font-bold text-navy-900 uppercase">{product[spec.key] || 'Chưa cập nhật'}</span>
                   </div>
                 ))}
               </div>

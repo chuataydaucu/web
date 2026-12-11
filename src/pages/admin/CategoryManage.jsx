@@ -265,7 +265,7 @@ const CategoryManage = () => {
             <input 
               type="text" 
               required
-              className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+              className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
               value={currentCategory.name}
               onChange={(e) => setCurrentCategory({...currentCategory, name: e.target.value})}
               placeholder="VD: Văn học cổ điển"

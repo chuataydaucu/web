@@ -259,13 +259,13 @@ const UserManage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tên đăng nhập *</label>
-              <input type="text" required className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 outline-none"
+              <input type="text" required className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 outline-none"
                 value={currentUser.username} onChange={(e) => setCurrentUser({...currentUser, username: e.target.value})}
                 disabled={currentUser.id === '1' && currentUser.username === 'admin'} />
             </div>
             <div>
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Vai trò *</label>
-              <select className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 outline-none appearance-none"
+              <select className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 outline-none appearance-none"
                 value={currentUser.role} onChange={(e) => setCurrentUser({...currentUser, role: e.target.value})}
                 disabled={currentUser.id === '1' && currentUser.username === 'admin'}>
                 <option value="user">Người dùng (User)</option>
@@ -275,12 +275,12 @@ const UserManage = () => {
           </div>
           <div>
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Email</label>
-            <input type="email" className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 outline-none"
+            <input type="email" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 outline-none"
               value={currentUser.email || ''} onChange={(e) => setCurrentUser({...currentUser, email: e.target.value})} placeholder="example@tayfbook.com" />
           </div>
           <div>
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Mật khẩu *</label>
-            <input type="text" required className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 outline-none font-mono"
+            <input type="text" required className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 outline-none font-mono"
               value={currentUser.password} onChange={(e) => setCurrentUser({...currentUser, password: e.target.value})} />
           </div>
           {error && <div className="p-3 bg-red-50 text-red-500 text-xs font-bold rounded-xl border border-red-100">{error}</div>}

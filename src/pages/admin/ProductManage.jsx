@@ -23,6 +23,12 @@ const ProductManage = () => {
   const [loading, setLoading] = useState(true);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalTab, setModalTab] = useState('general');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortOrder, setSortOrder] = useState('default');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [currentProduct, setCurrentProduct] = useState({ name: '', price: '', categoryIds: [], image: '', description: '', author: '', publishedYear: '', stock: 0 });
   const [productToDelete, setProductToDelete] = useState(null);
@@ -49,7 +55,8 @@ const ProductManage = () => {
   }, []);
 
   const openAddModal = () => {
-    setCurrentProduct({ name: '', price: '', categoryIds: [], image: '', description: '', author: '', publishedYear: '', stock: 0 });
+    setCurrentProduct({ name: '', price: '', oldPrice: '', discountPercentage: '', categoryIds: [], image: '', images: [], description: '', author: '', publishedYear: '', isbn: '', publisher: '', weight: '', dimensions: '', stock: 0 });
+    setModalTab('general');
     setError('');
     setIsModalOpen(true);
   };
@@ -84,10 +91,18 @@ const ProductManage = () => {
       ? `http://localhost:3000/products/${currentProduct.id}`
       : 'http://localhost:3000/products';
 
+    const cleanImages = (currentProduct.images || []).filter(img => img && img.trim() !== '');
+    const mainImage = currentProduct.image?.trim() || cleanImages[0] || '';
+    const finalImages = cleanImages.length > 0 ? cleanImages : (mainImage ? [mainImage] : []);
+
     const payload = {
       ...currentProduct,
       price: Number(currentProduct.price),
-      stock: Number(currentProduct.stock || 0)
+      oldPrice: Number(currentProduct.oldPrice || 0),
+      discountPercentage: Number(currentProduct.discountPercentage || 0),
+      stock: Number(currentProduct.stock || 0),
+      image: mainImage,
+      images: finalImages
     };
     delete payload.categoryId;
 
@@ -126,6 +141,25 @@ const ProductManage = () => {
     });
   };
 
+  const filteredProducts = products
+    .filter(p => {
+      const q = searchTerm.trim().toLowerCase();
+      const matchesSearch = !q || p.name?.toLowerCase().includes(q) || p.author?.toLowerCase().includes(q);
+      const ids = p.categoryIds || (p.categoryId ? [p.categoryId] : []);
+      const matchesCategory = selectedCategory === 'all' || ids.includes(selectedCategory);
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => {
+      if (sortOrder === 'price_desc') return Number(b.price) - Number(a.price);
+      if (sortOrder === 'price_asc') return Number(a.price) - Number(b.price);
+      return 0;
+    });
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * itemsPerPage;
+  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage);
+
   return (
     <div className="space-y-8 animate-fade-in-up">
       {/* Header */}
@@ -160,32 +194,45 @@ const ProductManage = () => {
 
       {/* Filters & Actions */}
       <div className="bg-white p-4 rounded-[2rem] border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <button className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl text-sm font-bold text-navy-900 transition-colors">
-              <Filter className="w-4 h-4 text-slate-400" />
-              Tất cả thể loại
-              <ChevronDown className="w-4 h-4 text-slate-400" />
-            </button>
+        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Tìm theo tên sách, tác giả..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-bold text-navy-900 focus:border-cam-500 outline-none"
+            />
           </div>
-          <div className="relative">
-            <button className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl text-sm font-bold text-navy-900 transition-colors">
-              Giá: Cao đến thấp
-              <ChevronDown className="w-4 h-4 text-slate-400" />
-            </button>
-          </div>
+          <select
+            value={selectedCategory}
+            onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
+            className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-navy-900 focus:border-cam-500 outline-none"
+          >
+            <option value="all">Tất cả thể loại</option>
+            {categories.map(c => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <select
+            value={sortOrder}
+            onChange={(e) => { setSortOrder(e.target.value); setCurrentPage(1); }}
+            className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-navy-900 focus:border-cam-500 outline-none"
+          >
+            <option value="default">Mặc định</option>
+            <option value="price_desc">Giá: Cao đến thấp</option>
+            <option value="price_asc">Giá: Thấp đến cao</option>
+          </select>
         </div>
 
         <div className="flex items-center gap-3">
-          <p className="text-xs font-bold text-slate-400 mr-2">Hiển thị 10 / trang</p>
-          <div className="flex bg-slate-50 rounded-xl p-1">
-            <button className="p-1.5 bg-white text-navy-900 rounded-lg shadow-sm">
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-            <button className="p-1.5 text-slate-400 hover:text-navy-900">
-              <List className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={openAddModal}
+            className="flex items-center gap-2 px-5 py-2.5 bg-navy-900 text-white rounded-xl text-sm font-black shadow-lg shadow-navy-900/20 hover:bg-navy-800 transition-all"
+          >
+            <Plus className="w-4 h-4" /> Thêm sản phẩm
+          </button>
         </div>
       </div>
 
@@ -210,7 +257,7 @@ const ProductManage = () => {
                 <tr><td colSpan="8" className="px-8 py-20 text-center text-slate-400 font-medium">Đang tải dữ liệu...</td></tr>
               ) : products.length === 0 ? (
                 <tr><td colSpan="8" className="px-8 py-20 text-center text-slate-400 font-medium">Chưa có sản phẩm nào.</td></tr>
-              ) : products.map((product) => (
+              ) : paginatedProducts.map((product) => (
                 <tr key={product.id} className="hover:bg-slate-50/50 transition-colors group">
                   <td className="px-8 py-5 font-bold text-slate-400 text-xs">#TB-{product.id.toString().padStart(4, '0')}</td>
                   <td className="px-8 py-5">
@@ -265,17 +312,37 @@ const ProductManage = () => {
 
         {/* Pagination */}
         <div className="px-8 py-6 border-t border-slate-50 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/30">
-          <p className="text-xs font-bold text-slate-400">Đang hiển thị 1-4 trên tổng số {products.length} cuốn sách</p>
+          <p className="text-xs font-bold text-slate-400">
+            {filteredProducts.length === 0
+              ? 'Không có cuốn sách nào phù hợp'
+              : `Đang hiển thị ${startIndex + 1}-${Math.min(startIndex + itemsPerPage, filteredProducts.length)} trên tổng số ${filteredProducts.length} cuốn sách`}
+          </p>
           <div className="flex items-center gap-2">
-            <button className="p-2 text-slate-400 hover:text-navy-900 hover:bg-white rounded-xl transition-all border border-transparent hover:border-slate-100">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={safePage === 1}
+              className="p-2 text-slate-400 hover:text-navy-900 hover:bg-white rounded-xl transition-all border border-transparent hover:border-slate-100 disabled:opacity-40"
+            >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button className="w-8 h-8 flex items-center justify-center bg-navy-900 text-white rounded-xl text-xs font-black shadow-lg shadow-navy-900/20">1</button>
-            <button className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-navy-900 font-bold text-xs">2</button>
-            <button className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-navy-900 font-bold text-xs">3</button>
-            <span className="text-slate-400 font-bold px-1">...</span>
-            <button className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-navy-900 font-bold text-xs">129</button>
-            <button className="p-2 text-slate-400 hover:text-navy-900 hover:bg-white rounded-xl transition-all border border-transparent hover:border-slate-100">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+              <button
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                className={`w-8 h-8 flex items-center justify-center rounded-xl text-xs transition-all ${
+                  safePage === page
+                    ? 'bg-navy-900 text-white font-black shadow-lg shadow-navy-900/20'
+                    : 'text-slate-400 hover:text-navy-900 hover:bg-white font-bold'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={safePage === totalPages}
+              className="p-2 text-slate-400 hover:text-navy-900 hover:bg-white rounded-xl transition-all border border-transparent hover:border-slate-100 disabled:opacity-40"
+            >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -287,38 +354,72 @@ const ProductManage = () => {
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)}
         title={currentProduct.id ? "Sửa thông tin sách" : "Thêm sách mới"}
+        maxWidth="max-w-3xl"
       >
-        <form onSubmit={handleSave} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSave} className="space-y-5">
+          {/* Tabs */}
+          <div className="flex gap-2 border-b border-slate-100 pb-3">
+            {[
+              { id: 'general', label: 'Thông tin chung' },
+              { id: 'images', label: 'Hình ảnh' },
+              { id: 'specs', label: 'Thông số kỹ thuật' }
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setModalTab(tab.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                  modalTab === tab.id
+                    ? 'bg-navy-900 text-white shadow-sm'
+                    : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-navy-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {modalTab === 'general' && (
             <div className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tên sách *</label>
-                <input type="text" required className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
-                  value={currentProduct.name} onChange={(e) => setCurrentProduct({...currentProduct, name: e.target.value})} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tên sách *</label>
+                  <input type="text" required className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                    value={currentProduct.name} onChange={(e) => setCurrentProduct({...currentProduct, name: e.target.value})} />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tác giả</label>
+                  <input type="text" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                    value={currentProduct.author || ''} onChange={(e) => setCurrentProduct({...currentProduct, author: e.target.value})} placeholder="VD: Nam Cao" />
+                </div>
               </div>
-              <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tác giả</label>
-                <input type="text" className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
-                  value={currentProduct.author || ''} onChange={(e) => setCurrentProduct({...currentProduct, author: e.target.value})} placeholder="VD: Nam Cao" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Giá bán (VND) *</label>
-                  <input type="number" required min="0" className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                  <input type="number" required min="0" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
                     value={currentProduct.price} onChange={(e) => setCurrentProduct({...currentProduct, price: e.target.value})} />
                 </div>
                 <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Giá gốc (VND)</label>
+                  <input type="number" min="0" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                    value={currentProduct.oldPrice || ''} onChange={(e) => setCurrentProduct({...currentProduct, oldPrice: e.target.value})} placeholder="0" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Giảm giá (%)</label>
+                  <input type="number" min="0" max="100" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                    value={currentProduct.discountPercentage || ''} onChange={(e) => setCurrentProduct({...currentProduct, discountPercentage: e.target.value})} placeholder="0" />
+                </div>
+                <div>
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Số lượng kho</label>
-                  <input type="number" min="0" className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                  <input type="number" min="0" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
                     value={currentProduct.stock} onChange={(e) => setCurrentProduct({...currentProduct, stock: e.target.value})} />
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-4">
               <div>
                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Danh mục *</label>
-                <div className="w-full bg-slate-50 rounded-2xl p-4 max-h-48 overflow-y-auto space-y-2 custom-scrollbar">
+                <div className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 max-h-36 overflow-y-auto grid grid-cols-2 gap-2 custom-scrollbar">
                   {categories.map(c => (
                     <label key={c.id} className="flex items-center gap-3 cursor-pointer group">
                       <div className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center transition-all ${currentProduct.categoryIds?.includes(c.id) ? 'bg-cam-500 border-cam-500' : 'bg-white border-slate-200 group-hover:border-cam-200'}`}>
@@ -340,23 +441,98 @@ const ProductManage = () => {
                   ))}
                 </div>
               </div>
+
               <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">URL Hình ảnh</label>
-                <input type="url" className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
-                  value={currentProduct.image} onChange={(e) => setCurrentProduct({...currentProduct, image: e.target.value})} placeholder="https://..." />
+                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Mô tả sản phẩm</label>
+                <textarea className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none" rows="3"
+                  value={currentProduct.description} onChange={(e) => setCurrentProduct({...currentProduct, description: e.target.value})}></textarea>
               </div>
             </div>
-          </div>
+          )}
 
-          <div>
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Mô tả sản phẩm</label>
-            <textarea className="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-cam-500 transition-all outline-none" rows="4"
-              value={currentProduct.description} onChange={(e) => setCurrentProduct({...currentProduct, description: e.target.value})}></textarea>
-          </div>
+          {modalTab === 'images' && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">URL Hình ảnh chính</label>
+                <input type="url" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                  value={currentProduct.image || ''} onChange={(e) => setCurrentProduct({...currentProduct, image: e.target.value})} placeholder="https://..." />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Thư viện ảnh phụ ({(currentProduct.images || []).length})</label>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentProduct({
+                      ...currentProduct,
+                      images: [...(currentProduct.images || (currentProduct.image ? [currentProduct.image] : [])), '']
+                    })}
+                    className="text-xs font-bold text-cam-600 hover:text-cam-700 flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" /> Thêm ảnh
+                  </button>
+                </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
+                  {(currentProduct.images || []).map((imgUrl, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-navy-900 focus:border-cam-500 outline-none"
+                        placeholder={`URL ảnh ${idx + 1}...`}
+                        value={imgUrl}
+                        onChange={(e) => {
+                          const next = [...(currentProduct.images || [])];
+                          next[idx] = e.target.value;
+                          setCurrentProduct({...currentProduct, images: next});
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (currentProduct.images || []).filter((_, i) => i !== idx);
+                          setCurrentProduct({...currentProduct, images: next});
+                        }}
+                        className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {(!currentProduct.images || currentProduct.images.length === 0) && (
+                    <p className="text-xs text-slate-400 italic py-2">Chưa có ảnh phụ. Nhấn "+ Thêm ảnh" để bổ sung.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {modalTab === 'specs' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                { label: 'Mã hàng (ISBN)', key: 'isbn', placeholder: 'VD: 978-604-2-...' },
+                { label: 'Nhà xuất bản', key: 'publisher', placeholder: 'VD: NXB Kim Đồng' },
+                { label: 'Năm xuất bản', key: 'publishedYear', placeholder: 'VD: 2024' },
+                { label: 'Trọng lượng', key: 'weight', placeholder: 'VD: 350g' },
+                { label: 'Kích thước', key: 'dimensions', placeholder: 'VD: 14 x 20.5 cm' }
+              ].map(spec => (
+                <div key={spec.key}>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{spec.label}</label>
+                  <input
+                    type="text"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-navy-900 focus:border-cam-500 focus:ring-2 focus:ring-cam-500 transition-all outline-none"
+                    placeholder={spec.placeholder}
+                    value={currentProduct[spec.key] || ''}
+                    onChange={(e) => setCurrentProduct({...currentProduct, [spec.key]: e.target.value})}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
           {error && <div className="p-3 bg-red-50 text-red-500 text-xs font-bold rounded-xl border border-red-100">{error}</div>}
 
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
             <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-3 text-sm font-bold text-slate-500 hover:text-navy-900 transition-colors">Hủy</button>
             <button type="submit" className="px-8 py-3 bg-navy-900 text-white rounded-2xl font-black shadow-lg shadow-navy-900/20 hover:bg-navy-800 transition-all">
               {currentProduct.id ? "Cập nhật" : "Lưu sách mới"}

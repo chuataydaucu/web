@@ -35,14 +35,27 @@ export const CartProvider = ({ children }) => {
       return { success: false, message: 'Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng' };
     }
 
+    const stock = Number(product.stock ?? 0);
+    if (stock <= 0) {
+      addToast(`"${product.name}" hiện đã hết hàng`, 'error');
+      return { success: false, message: 'Sản phẩm đã hết hàng' };
+    }
+
+    const addQty = product.quantity || 1;
+    const existingItem = cart.find((item) => item.id === product.id);
+    if ((existingItem?.quantity || 0) + addQty > stock) {
+      addToast(`"${product.name}" chỉ còn ${stock} sản phẩm trong kho`, 'error');
+      return { success: false, message: 'Vượt quá số lượng tồn kho' };
+    }
+
     setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.id === product.id);
-      if (existingItem) {
+      const existing = prevCart.find((item) => item.id === product.id);
+      if (existing) {
         return prevCart.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + (product.quantity || 1) } : item
+          item.id === product.id ? { ...item, quantity: item.quantity + addQty } : item
         );
       }
-      return [...prevCart, { ...product, quantity: product.quantity || 1 }];
+      return [...prevCart, { ...product, quantity: addQty }];
     });
     
     addToast(`Đã thêm "${product.name}" vào giỏ hàng`, 'success');

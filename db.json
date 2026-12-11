@@ -8,10 +8,7 @@
       "images": [
         "https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=800&auto=format&fit=crop",
         "https://images.unsplash.com/photo-1512820790803-83ca734da794?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1491849593786-6ec8005bc439?q=80&w=800&auto=format&fit=crop",
-        "",
-        "",
-        ""
+        "https://images.unsplash.com/photo-1491849593786-6ec8005bc439?q=80&w=800&auto=format&fit=crop"
       ],
       "description": "Nhà Giả Kim (The Alchemist) của Paulo Coelho là một trong những cuốn sách bán chạy nhất mọi thời đại. Câu chuyện kể về Santiago, một cậu bé chăn cừu người Tây Ban Nha, và hành trình đi tìm kho tàng ở Ai Cập sau những giấc mơ lặp đi lặp lại. Cuốn sách là bài học sâu sắc về việc theo đuổi vận mệnh của chính mình và lắng nghe tiếng nói của trái tim.",
       "author": "Paulo Coelho",
@@ -24,7 +21,8 @@
         "2"
       ],
       "oldPrice": 100000,
-      "discountPercentage": 21
+      "discountPercentage": 21,
+      "stock": 3
     },
     {
       "id": "2",
@@ -46,19 +44,6 @@
       "description": "Nghệ thuật thu phục lòng người.",
       "categoryIds": [
         "3"
-      ]
-    },
-    {
-      "name": "OnePiece",
-      "price": 36000,
-      "image": "https://s3-api.fpt.vn/fptvn-storage/2025-11-21/1763742879_top-15-tua-game-one-piece-hay-nhat-hien-nay.png",
-      "description": "One Piece, từng được xuất bản tại Việt Nam với tên gọi Đảo Hải Tặc, là một bộ truyện tranh Nhật Bản do Eiichiro Oda sáng tác và minh họa.",
-      "id": "XxGDdYUaXN4",
-      "author": "Oda",
-      "publishedYear": "3636",
-      "categoryIds": [
-        "1",
-        "4I9L-ACOGzQ"
       ]
     },
     {
@@ -307,7 +292,7 @@
     {
       "id": "1",
       "username": "admin",
-      "password": "password",
+      "password": "123",
       "role": "admin"
     },
     {
@@ -326,6 +311,14 @@
       "email": "duyanh221006@gmail.com",
       "address": "Hà Nội\n",
       "gender": "nam"
+    },
+    {
+      "username": "Duy Anh Trịnh",
+      "password": "123",
+      "role": "user",
+      "email": "trinhduy6996@gmail.com",
+      "phone": "0987905644",
+      "id": "3RKYSxUCgRM"
     }
   ],
   "settings": {
@@ -341,7 +334,23 @@
       "3",
       "XxGDdYUaXN4",
       "fZFkIisy7Os"
-    ]
+    ],
+    "siteName": "TayfBook",
+    "siteTagline": "Cửa hàng sách trực tuyến",
+    "siteDescription": "",
+    "contactEmail": "support@tayfbook.com",
+    "contactPhone": "0123 456 789",
+    "contactAddress": "Hà Nội, Việt Nam",
+    "facebookUrl": "",
+    "instagramUrl": "",
+    "youtubeUrl": "",
+    "tiktokUrl": "",
+    "returnPolicy": "",
+    "warrantyPolicy": "",
+    "termsOfUse": "",
+    "maintenanceMode": false,
+    "maintenanceTime": "23:00 - 01:00",
+    "maintenanceMessage": "Hệ thống đang được bảo trì để nâng cấp trải nghiệm. Vui lòng quay lại sau."
   },
   "blogs": [
     {
